@@ -9,7 +9,9 @@ Prototipo 3D de acción, supervivencia y exploración de ciencia ficción para G
 - Compañero flotante NEX que sigue al jugador.
 - Centinelas corruptos que persiguen y dañan al jugador.
 - Pulso de energía que daña enemigos cercanos.
-- Cristales recolectables que recuperan energía.\n- Cajas de suministros de emergencia que restauran vida y energía al acercarse.\n- Puesto industrial ampliado con antena de comunicaciones, balizas ámbar, charcos reflectantes y escombros.
+- Cristales recolectables que recuperan energía.
+- Cajas de suministros de emergencia que restauran vida y energía al acercarse.
+- Puesto industrial ampliado con antena de comunicaciones, balizas ámbar, charcos reflectantes y escombros.
 - Vida, energía y contador de cristales.
 - Zona de prueba con ruinas, carretera de servicio, barriles, cajas, barricadas, árboles y niebla ambiental.
 
