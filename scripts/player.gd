@@ -6,6 +6,8 @@ const TURN_SPEED := 10.0
 const LOOK_SENSITIVITY := 0.006
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
+var camera: Camera3D
+var shot_cooldown := 0.0
 var pulse_cooldown := 0.0
 var scan_cooldown := 0.0
 var camera_pitch := -0.12
@@ -79,7 +81,7 @@ func _build_camera() -> void:
 	spring.spring_length = 5.2
 	spring.position = Vector3(0, 0.25, 0)
 	camera_pivot.add_child(spring)
-	var camera := Camera3D.new()
+	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 72
 	spring.add_child(camera)
@@ -99,6 +101,7 @@ func collect_energy_crystal() -> void:
 	energy = minf(100.0, energy + 25.0)
 func _physics_process(delta: float) -> void:
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
+	shot_cooldown = maxf(0.0, shot_cooldown - delta)
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
 	energy = minf(100.0, energy + 5.0 * delta)
 	if not is_on_floor():
@@ -127,6 +130,9 @@ func _physics_process(delta: float) -> void:
 		_do_pulse()
 		energy -= 20.0
 		pulse_cooldown = 1.8
+	if Input.is_action_just_pressed("shoot") and shot_cooldown <= 0.0:
+		_fire_weapon()
+		shot_cooldown = 0.28
 	if Input.is_action_just_pressed("scan") and scan_cooldown <= 0.0:
 		_do_scan()
 		scan_cooldown = 4.0
@@ -173,3 +179,38 @@ func _do_scan() -> void:
 	tween.tween_property(ring, "scale", Vector3(12, 12, 12), 0.7)
 	tween.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.7)
 	tween.tween_callback(ring.queue_free)
+
+func _fire_weapon() -> void:
+	if not is_instance_valid(camera):
+		return
+	var origin := camera.global_position
+	var direction := -camera.global_transform.basis.z
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 65.0)
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var end_point := origin + direction * 65.0
+	if not hit.is_empty():
+		end_point = hit.position
+		var target = hit.collider
+		if target and target.is_in_group("hostile_units") and target.has_method("take_damage"):
+			target.take_damage(35.0)
+	_spawn_tracer(origin, end_point)
+func _spawn_tracer(start: Vector3, finish: Vector3) -> void:
+	var beam := MeshInstance3D.new()
+	var line := ImmediateMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.12, 0.78, 1.0, 0.9)
+	material.emission_enabled = true
+	material.emission = Color(0.04, 0.55, 1.0)
+	material.emission_energy_multiplier = 2.0
+	line.surface_begin(Mesh.PRIMITIVE_LINES, material)
+	line.surface_add_vertex(start)
+	line.surface_add_vertex(finish)
+	line.surface_end()
+	beam.mesh = line
+	get_tree().current_scene.add_child(beam)
+	await get_tree().create_timer(0.07).timeout
+	if is_instance_valid(beam):
+		beam.queue_free()
