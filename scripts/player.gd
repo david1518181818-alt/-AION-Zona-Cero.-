@@ -1,14 +1,17 @@
 extends CharacterBody3D
-
-const SPEED := 6.0
+const SPEED := 5.8
+const SPRINT_SPEED := 9.0
 const JUMP_VELOCITY := 5.5
 const TURN_SPEED := 10.0
+const LOOK_SENSITIVITY := 0.006
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var pulse_cooldown := 0.0
-const LOOK_SENSITIVITY := 0.006
+var scan_cooldown := 0.0
 var camera_pitch := -0.12
-
+var energy := 100.0
+var health := 100.0
+var crystals := 0
 func _ready() -> void:
 	name = "AndroidPlayer"
 	add_to_group("player")
@@ -20,7 +23,6 @@ func _ready() -> void:
 	add_child(collision)
 	_build_android()
 	_build_camera()
-
 func _build_android() -> void:
 	var dark := _material(Color(0.075, 0.105, 0.13), 0.7)
 	var armor := _material(Color(0.28, 0.34, 0.37), 0.45)
@@ -34,7 +36,6 @@ func _build_android() -> void:
 		_add_box(Vector3(side * 0.18, -0.82, -0.08), Vector3(0.24, 0.16, 0.42), armor)
 	_add_box(Vector3(0, 0.05, 0.28), Vector3(0.58, 0.55, 0.22), armor)
 	_add_box(Vector3(0, -0.04, 0.405), Vector3(0.25, 0.16, 0.035), glow)
-
 func _material(color: Color, roughness: float, emission: Color = Color.BLACK) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -44,7 +45,6 @@ func _material(color: Color, roughness: float, emission: Color = Color.BLACK) ->
 		mat.emission = emission
 		mat.emission_energy_multiplier = 1.3
 	return mat
-
 func _add_box(pos: Vector3, size: Vector3, mat: Material) -> void:
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
@@ -53,7 +53,6 @@ func _add_box(pos: Vector3, size: Vector3, mat: Material) -> void:
 	mesh.position = pos
 	mesh.material_override = mat
 	add_child(mesh)
-
 func _add_sphere(pos: Vector3, radius: float, mat: Material) -> void:
 	var mesh := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
@@ -63,7 +62,6 @@ func _add_sphere(pos: Vector3, radius: float, mat: Material) -> void:
 	mesh.position = pos
 	mesh.material_override = mat
 	add_child(mesh)
-
 func _add_capsule(pos: Vector3, radius: float, height: float, mat: Material) -> void:
 	var mesh := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
@@ -73,7 +71,6 @@ func _add_capsule(pos: Vector3, radius: float, height: float, mat: Material) -> 
 	mesh.position = pos
 	mesh.material_override = mat
 	add_child(mesh)
-
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.position = Vector3(0, 1.15, 0)
@@ -85,41 +82,48 @@ func _build_camera() -> void:
 	var camera := Camera3D.new()
 	camera.current = true
 	camera.fov = 72
-	camera.position = Vector3(0, 0, 0)
 	spring.add_child(camera)
-
 func apply_touch_look(delta_pixels: Vector2) -> void:
 	camera_pivot.rotation.y -= delta_pixels.x * LOOK_SENSITIVITY
 	camera_pitch = clampf(camera_pitch - delta_pixels.y * LOOK_SENSITIVITY, -0.85, 0.35)
 	camera_pivot.rotation.x = camera_pitch
-
+func collect_energy_crystal() -> void:
+	crystals += 1
+	energy = minf(100.0, energy + 25.0)
 func _physics_process(delta: float) -> void:
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
+	scan_cooldown = maxf(0.0, scan_cooldown - delta)
+	energy = minf(100.0, energy + 5.0 * delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP_VELOCITY
-
 	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if input_vec.length() > 0.08:
+	var moving := input_vec.length() > 0.08
+	var sprinting := moving and Input.is_action_pressed("sprint") and energy > 1.0
+	var current_speed := SPRINT_SPEED if sprinting else SPEED
+	if sprinting:
+		energy = maxf(0.0, energy - 16.0 * delta)
+	if moving:
 		var camera_basis := camera_pivot.global_transform.basis
 		var forward := -camera_basis.z
 		var right := camera_basis.x
 		var move_dir := (right * input_vec.x + forward * -input_vec.y).normalized()
-		velocity.x = move_dir.x * SPEED
-		velocity.z = move_dir.z * SPEED
+		velocity.x = move_dir.x * current_speed
+		velocity.z = move_dir.z * current_speed
 		var target_angle := atan2(-move_dir.x, -move_dir.z)
 		rotation.y = lerp_angle(rotation.y, target_angle, TURN_SPEED * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, SPEED * 5.0 * delta)
-
-	if Input.is_action_just_pressed("pulse") and pulse_cooldown <= 0.0:
+	if Input.is_action_just_pressed("pulse") and pulse_cooldown <= 0.0 and energy >= 20.0:
 		_do_pulse()
+		energy -= 20.0
 		pulse_cooldown = 1.8
-
+	if Input.is_action_just_pressed("scan") and scan_cooldown <= 0.0:
+		_do_scan()
+		scan_cooldown = 4.0
 	move_and_slide()
-
 func _do_pulse() -> void:
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -137,4 +141,25 @@ func _do_pulse() -> void:
 	var tween := create_tween()
 	tween.tween_property(ring, "scale", Vector3(8, 8, 8), 0.55)
 	tween.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.55)
+	tween.tween_callback(ring.queue_free)
+func _do_scan() -> void:
+	for crystal in get_tree().get_nodes_in_group("energy_crystals"):
+		if is_instance_valid(crystal) and crystal.has_method("set_scanned"):
+			crystal.set_scanned(true)
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.04
+	torus.outer_radius = 0.12
+	ring.mesh = torus
+	ring.position = Vector3(0, 0.15, 0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.1, 0.9, 1.0, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.05, 0.7, 1.0)
+	ring.material_override = mat
+	add_child(ring)
+	var tween := create_tween()
+	tween.tween_property(ring, "scale", Vector3(12, 12, 12), 0.7)
+	tween.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.7)
 	tween.tween_callback(ring.queue_free)
