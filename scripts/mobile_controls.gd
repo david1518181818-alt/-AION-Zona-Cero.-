@@ -1,9 +1,11 @@
 extends Control
 
 var stick_touch := -1
+var look_touch := -1
 var action_touches := {}
 var stick_origin := Vector2.ZERO
 var stick_vector := Vector2.ZERO
+var look_last_position := Vector2.ZERO
 var jump_pressed := false
 var pulse_pressed := false
 var stick_radius := 78.0
@@ -21,6 +23,12 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		if event.index == stick_touch:
 			stick_vector = ((event.position - stick_origin) / stick_radius).limit_length(1.0)
+		elif event.index == look_touch:
+			var movement := event.position - look_last_position
+			look_last_position = event.position
+			var player := get_tree().get_first_node_in_group("player")
+			if player and player.has_method("apply_touch_look"):
+				player.apply_touch_look(movement)
 
 func _handle_touch_start(index: int, pos: Vector2) -> void:
 	var size := get_viewport_rect().size
@@ -28,19 +36,22 @@ func _handle_touch_start(index: int, pos: Vector2) -> void:
 		stick_touch = index
 		stick_origin = pos
 		stick_vector = Vector2.ZERO
-	else:
-		if pos.x > size.x * 0.72 and pos.y > size.y * 0.52:
-			if pos.y > size.y * 0.76:
-				jump_pressed = true
-				action_touches[index] = "jump"
-			else:
-				pulse_pressed = true
-				action_touches[index] = "pulse"
+	elif pos.x > size.x * 0.78 and pos.y > size.y * 0.76:
+		jump_pressed = true
+		action_touches[index] = "jump"
+	elif pos.x > size.x * 0.78 and pos.y > size.y * 0.53:
+		pulse_pressed = true
+		action_touches[index] = "pulse"
+	elif pos.x >= size.x * 0.48 and look_touch == -1:
+		look_touch = index
+		look_last_position = pos
 
 func _handle_touch_end(index: int) -> void:
 	if index == stick_touch:
 		stick_touch = -1
 		stick_vector = Vector2.ZERO
+	if index == look_touch:
+		look_touch = -1
 	if action_touches.has(index):
 		var action: String = action_touches[index]
 		if action == "jump":
@@ -75,6 +86,7 @@ func _draw() -> void:
 	draw_circle(knob, 31, Color(0.35, 0.8, 1.0, 0.55))
 	_draw_button(Vector2(size.x - 105, size.y - 115), "SALTO", jump_pressed)
 	_draw_button(Vector2(size.x - 105, size.y - 235), "PULSO", pulse_pressed)
+	draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.58, 38), "DESLIZA PARA MIRAR", HORIZONTAL_ALIGNMENT_LEFT, 240, 14, Color(0.65, 0.85, 0.95, 0.7))
 
 func _draw_button(center: Vector2, label: String, active: bool) -> void:
 	var fill := Color(0.1, 0.7, 0.95, 0.5) if active else Color(0.08, 0.22, 0.3, 0.48)
