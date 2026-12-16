@@ -3,6 +3,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const DRONE_SCRIPT = preload("res://scripts/drone.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const CRYSTAL_SCRIPT = preload("res://scripts/energy_crystal.gd")
+const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_ground()
@@ -10,6 +11,7 @@ func _ready() -> void:
 	_build_nature()
 	_build_energy_crystals()
 	_create_player()
+	_spawn_enemies()
 	_create_mobile_controls()
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -132,3 +134,12 @@ func _create_mobile_controls() -> void:
 	controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(controls)
 	add_child(layer)
+
+func _spawn_enemies() -> void:
+	var positions := [Vector3(-10, 1.0, -5), Vector3(12, 1.0, -12), Vector3(17, 1.0, 8)]
+	for pos in positions:
+		var enemy := CharacterBody3D.new()
+		enemy.name = "CorruptedSentinel"
+		enemy.set_script(ENEMY_SCRIPT)
+		enemy.position = pos
+		add_child(enemy)
