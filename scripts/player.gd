@@ -87,6 +87,13 @@ func apply_touch_look(delta_pixels: Vector2) -> void:
 	camera_pivot.rotation.y -= delta_pixels.x * LOOK_SENSITIVITY
 	camera_pitch = clampf(camera_pitch - delta_pixels.y * LOOK_SENSITIVITY, -0.85, 0.35)
 	camera_pivot.rotation.x = camera_pitch
+func take_damage(amount: float) -> void:
+	health = maxf(0.0, health - amount)
+	if health <= 0.0:
+		health = 100.0
+		energy = 100.0
+		global_position = Vector3(0, 1.1, 3)
+		velocity = Vector3.ZERO
 func collect_energy_crystal() -> void:
 	crystals += 1
 	energy = minf(100.0, energy + 25.0)
@@ -125,6 +132,9 @@ func _physics_process(delta: float) -> void:
 		scan_cooldown = 4.0
 	move_and_slide()
 func _do_pulse() -> void:
+	for enemy in get_tree().get_nodes_in_group("hostile_units"):
+		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) < 5.5 and enemy.has_method("take_damage"):
+			enemy.take_damage(35.0)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.08
