@@ -1,27 +1,47 @@
 # AION: Zona Cero
-Prototipo 3D de supervivencia y exploración de ciencia ficción para Godot 4 y Android.
 
-## Incluido
-- Androide controlable en tercera persona.
-- Cámara táctil, joystick, salto, pulso, sprint y escáner.
+Prototipo 3D de acción, supervivencia y exploración de ciencia ficción para Godot 4 y Android.
+
+## Sistemas incluidos en el prototipo
+- Androide controlable en tercera persona con cámara táctil.
+- Joystick virtual, salto, sprint, escáner, pulso y disparo de energía.
+- Mira central y disparos por raycast que pueden golpear centinelas.
 - Compañero flotante NEX que sigue al jugador.
-- Zona de ruinas ampliada con vegetación.
-- Cristales de energía brillantes que se recogen al acercarse.
-- Centinelas corruptos que persiguen al androide y atacan a corta distancia.
-- El pulso daña a los enemigos cercanos; si la vida llega a cero, el androide reaparece en la zona inicial.
-- Energía que se gasta al correr y usar el pulso, y se recupera poco a poco.
-- HUD con vida, energía y cristales.
+- Centinelas corruptos que persiguen y dañan al jugador.
+- Pulso de energía que daña enemigos cercanos.
+- Cristales recolectables que recuperan energía.
+- Vida, energía y contador de cristales.
+- Zona de prueba con ruinas, carretera de servicio, barriles, cajas, barricadas, árboles y niebla ambiental.
 
 ## Controles Android
-Joystick izquierdo para moverse; deslizar el lado derecho para mirar; botones SCAN, CORRER, PULSO y SALTO.
+- Joystick izquierdo: moverse.
+- Deslizar en la mitad derecha: girar la cámara.
+- FIRE: disparar.
+- SALTO: saltar.
+- PULSO: dañar enemigos cercanos.
+- CORRER: sprint.
+- SCAN: revelar cristales cercanos.
 
 ## Teclado
-WASD/flechas para moverse, Espacio para saltar, E para pulso, Shift para correr y Q para escanear.
+- WASD o flechas: moverse.
+- Espacio: saltar.
+- E: pulso.
+- Shift: correr.
+- Q: escanear.
+- F: disparar.
 
-## Abrir
-En Godot 4, importa la carpeta del proyecto seleccionando el archivo project.godot.
+## Cómo abrir en Android
+El ZIP no se instala como una aplicación Android. Es el paquete de archivos del proyecto.
+1. Descarga el ZIP del repositorio.
+2. En el administrador de archivos del teléfono, abre Descargas.
+3. Toca el ZIP y elige Extraer o Descomprimir.
+4. Abre Godot 4.
+5. En el explorador de proyectos, toca Importar.
+6. Busca la carpeta que acabas de extraer y selecciona el archivo project.godot.
+7. Confirma Importar y después abre el proyecto.
+8. Pulsa Ejecutar (triángulo) para probarlo.
 
-## Próximas etapas
-Enemigos con IA, combate real, inventario, comida y agua, fabricación, refugios, misiones y mejoras de NEX. Estas funciones futuras aún no están implementadas.
+Si Android pregunta con qué aplicación abrir el ZIP, elige el administrador de archivos o una herramienta de extracción, no el instalador de paquetes APK.
 
-Los modelos actuales usan geometría 3D creada por código para mantener el proyecto ligero. Esta actualización todavía necesita probarse en Godot Android.
+## Estado honesto
+Los sistemas descritos están escritos en el repositorio, pero esta versión todavía debe importarse y probarse en Godot Android. Los personajes y escenarios actuales se construyen con geometría 3D básica por código; para llegar a un acabado visual realista necesitaremos modelos 3D, animaciones, texturas PBR, sonidos y optimización específica para el teléfono.
