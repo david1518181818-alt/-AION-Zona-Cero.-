@@ -1,16 +1,16 @@
 extends Node3D
-
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const DRONE_SCRIPT = preload("res://scripts/drone.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
-
+const CRYSTAL_SCRIPT = preload("res://scripts/energy_crystal.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_ground()
 	_build_ruins()
+	_build_nature()
+	_build_energy_crystals()
 	_create_player()
 	_create_mobile_controls()
-
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
@@ -28,13 +28,11 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
-
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	add_child(sun)
-
 func _build_ground() -> void:
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
@@ -54,17 +52,49 @@ func _build_ground() -> void:
 	collision.position.y = -0.15
 	ground.add_child(collision)
 	add_child(ground)
-
 func _build_ruins() -> void:
 	_add_box(Vector3(-8, 1.5, -10), Vector3(5, 3, 5), Color(0.22, 0.27, 0.29))
 	_add_box(Vector3(8, 2, -13), Vector3(4, 4, 7), Color(0.25, 0.29, 0.30))
 	_add_box(Vector3(-13, 1, 5), Vector3(3, 2, 8), Color(0.27, 0.28, 0.25))
 	_add_box(Vector3(13, 1.5, 6), Vector3(6, 3, 4), Color(0.20, 0.25, 0.27))
 	_add_box(Vector3(0, 0.35, -18), Vector3(15, 0.7, 2), Color(0.12, 0.16, 0.18))
-	_add_crystal(Vector3(4, 0.8, -5))
-	_add_crystal(Vector3(-5, 0.8, 8))
-	_add_crystal(Vector3(11, 0.8, -2))
-
+	_add_box(Vector3(-17, 1.0, -3), Vector3(2, 2, 8), Color(0.19, 0.24, 0.25))
+	_add_box(Vector3(18, 1.2, -9), Vector3(3, 2.4, 5), Color(0.16, 0.22, 0.24))
+func _build_nature() -> void:
+	for i in range(18):
+		var x := float((i * 13) % 42) - 21.0
+		var z := float((i * 17) % 42) - 21.0
+		if Vector2(x, z).length() < 5.0:
+			continue
+		var trunk := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.12
+		cylinder.bottom_radius = 0.2
+		cylinder.height = 1.6
+		trunk.mesh = cylinder
+		trunk.position = Vector3(x, 0.8, z)
+		var bark := StandardMaterial3D.new()
+		bark.albedo_color = Color(0.20, 0.17, 0.12)
+		trunk.material_override = bark
+		add_child(trunk)
+		var crown := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.85
+		sphere.height = 1.4
+		crown.mesh = sphere
+		crown.position = Vector3(x, 1.9, z)
+		var leaves := StandardMaterial3D.new()
+		leaves.albedo_color = Color(0.12, 0.25, 0.18)
+		leaves.roughness = 1.0
+		crown.material_override = leaves
+		add_child(crown)
+func _build_energy_crystals() -> void:
+	var positions := [Vector3(4, 0, -5), Vector3(-5, 0, 8), Vector3(11, 0, -2), Vector3(-14, 0, -8), Vector3(16, 0, 12), Vector3(2, 0, -22), Vector3(-20, 0, 14)]
+	for pos in positions:
+		var crystal := Area3D.new()
+		crystal.set_script(CRYSTAL_SCRIPT)
+		crystal.position = pos
+		add_child(crystal)
 func _add_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
@@ -83,34 +113,17 @@ func _add_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	col.shape = shape
 	body.add_child(col)
 	add_child(body)
-
-func _add_crystal(pos: Vector3) -> void:
-	var crystal := MeshInstance3D.new()
-	var mesh := PrismMesh.new()
-	mesh.size = Vector3(0.8, 1.6, 0.8)
-	crystal.mesh = mesh
-	crystal.position = pos
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.08, 0.72, 0.9)
-	mat.emission_enabled = true
-	mat.emission = Color(0.02, 0.45, 0.8)
-	mat.emission_energy_multiplier = 1.4
-	crystal.material_override = mat
-	add_child(crystal)
-
 func _create_player() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "AndroidPlayer"
 	player.set_script(PLAYER_SCRIPT)
 	player.position = Vector3(0, 1.1, 3)
 	add_child(player)
-
 	var drone := Node3D.new()
 	drone.name = "NEX_Companion"
 	drone.set_script(DRONE_SCRIPT)
 	add_child(drone)
 	drone.set_meta("follow_target", player)
-
 func _create_mobile_controls() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
