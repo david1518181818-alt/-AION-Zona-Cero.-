@@ -9,6 +9,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_ruins()
 	_build_nature()
+	_build_industrial_props()
 	_build_energy_crystals()
 	_create_player()
 	_spawn_enemies()
@@ -28,6 +29,9 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color(0.48, 0.57, 0.65)
 	env.ambient_light_energy = 0.65
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.30, 0.38, 0.40)
+	env.fog_density = 0.008
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
@@ -143,3 +147,44 @@ func _spawn_enemies() -> void:
 		enemy.set_script(ENEMY_SCRIPT)
 		enemy.position = pos
 		add_child(enemy)
+
+func _build_industrial_props() -> void:
+	# Broken service road through the abandoned outpost.
+	_add_box(Vector3(0, 0.025, -5), Vector3(5.5, 0.08, 34), Color(0.095, 0.11, 0.115))
+	for i in range(9):
+		var z := -19.0 + float(i) * 3.7
+		_add_box(Vector3(-2.25, 0.08, z), Vector3(0.12, 0.035, 1.25), Color(0.42, 0.39, 0.27))
+		_add_box(Vector3(2.25, 0.08, z), Vector3(0.12, 0.035, 1.25), Color(0.42, 0.39, 0.27))
+	# Cargo crates and weathered industrial drums.
+	_add_box(Vector3(-5.2, 0.65, -8.5), Vector3(1.3, 1.3, 1.3), Color(0.20, 0.25, 0.24))
+	_add_box(Vector3(-4.1, 0.48, -8.7), Vector3(0.9, 0.95, 0.9), Color(0.25, 0.28, 0.25))
+	_add_barrel(Vector3(5.2, 0.0, -10.0), Color(0.24, 0.30, 0.29))
+	_add_barrel(Vector3(6.0, 0.0, -9.5), Color(0.32, 0.22, 0.16))
+	_add_barrel(Vector3(-10.0, 0.0, 3.5), Color(0.24, 0.30, 0.29))
+	# Low concrete barricades create cover around the road.
+	_add_box(Vector3(4.3, 0.55, -2.0), Vector3(2.4, 1.1, 0.45), Color(0.28, 0.29, 0.27))
+	_add_box(Vector3(-4.5, 0.55, -16.0), Vector3(2.8, 1.1, 0.45), Color(0.28, 0.29, 0.27))
+func _add_barrel(pos: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var barrel := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.38
+	cylinder.bottom_radius = 0.42
+	cylinder.height = 0.95
+	barrel.mesh = cylinder
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = 0.55
+	mat.roughness = 0.72
+	barrel.material_override = mat
+	barrel.position.y = 0.48
+	body.add_child(barrel)
+	var collision := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.42
+	shape.height = 0.95
+	collision.shape = shape
+	collision.position.y = 0.48
+	body.add_child(collision)
+	add_child(body)
