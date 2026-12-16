@@ -1,27 +1,25 @@
 # AION: Zona Cero
+Prototipo 3D de supervivencia y exploración de ciencia ficción para Godot 4 y Android.
 
-Prototipo inicial de un juego 3D de supervivencia y exploración con combate de ciencia ficción.
+## Incluido
+- Androide controlable en tercera persona.
+- Cámara táctil, joystick, salto, pulso, sprint y escáner.
+- Compañero flotante NEX que sigue al jugador.
+- Zona de ruinas ampliada con vegetación.
+- Cristales de energía brillantes que se recogen al acercarse.
+- Energía que se gasta al correr y usar el pulso, y se recupera poco a poco.
+- HUD con vida, energía y cristales.
 
-## Identidad
-Controlas a un androide explorador acompañado por NEX, una pequeña IA flotante formada por energía y partículas. El mundo combina instalaciones abandonadas, vegetación, tecnología perdida y zonas peligrosas.
+## Controles Android
+Joystick izquierdo para moverse; deslizar el lado derecho para mirar; botones SCAN, CORRER, PULSO y SALTO.
 
-## Primera versión
-- Proyecto Godot 4 en 3D.
-- Cámara en tercera persona.
-- Androide controlable.
-- Compañero dron luminoso que sigue al jugador.
-- Zona de prueba con ruinas y estructuras sencillas.
-- Controles táctiles básicos para Android y controles de teclado para probar en editor.
+## Teclado
+WASD/flechas para moverse, Espacio para saltar, E para pulso, Shift para correr y Q para escanear.
 
-## Controles
-**Android:** joystick virtual a la izquierda; botones SALTO y PULSO a la derecha.  
-**Teclado:** WASD o flechas para moverse, Espacio para saltar, E para pulso.
+## Abrir
+En Godot 4, importa la carpeta del proyecto seleccionando el archivo project.godot.
 
-## Abrir el proyecto
-En Godot 4, importa la carpeta del repositorio seleccionando el archivo `project.godot`.
+## Próximas etapas
+Enemigos con IA, combate real, inventario, comida y agua, fabricación, refugios, misiones y mejoras de NEX. Estas funciones futuras aún no están implementadas.
 
-## Desarrollo por etapas
-Este repositorio contiene el prototipo base. Después se añadirán, por etapas, inventario, recursos, supervivencia, enemigos, fabricación, misiones y sistemas de IA. Las funciones futuras no se consideran implementadas hasta que estén programadas y probadas.
-
-## Nota
-Los gráficos iniciales usan geometría 3D creada por código, sin paquetes externos, para mantener el proyecto ligero y fácil de abrir en Android.
+Los modelos actuales usan geometría 3D creada por código para mantener el proyecto ligero. Esta actualización todavía necesita probarse en Godot Android.
