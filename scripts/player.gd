@@ -6,9 +6,12 @@ const TURN_SPEED := 10.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var pulse_cooldown := 0.0
+const LOOK_SENSITIVITY := 0.006
+var camera_pitch := -0.12
 
 func _ready() -> void:
 	name = "AndroidPlayer"
+	add_to_group("player")
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.42
@@ -78,13 +81,17 @@ func _build_camera() -> void:
 	var spring := SpringArm3D.new()
 	spring.spring_length = 5.2
 	spring.position = Vector3(0, 0.25, 0)
-	spring.rotation_degrees.x = -10
 	camera_pivot.add_child(spring)
 	var camera := Camera3D.new()
 	camera.current = true
 	camera.fov = 72
 	camera.position = Vector3(0, 0, 0)
 	spring.add_child(camera)
+
+func apply_touch_look(delta_pixels: Vector2) -> void:
+	camera_pivot.rotation.y -= delta_pixels.x * LOOK_SENSITIVITY
+	camera_pitch = clampf(camera_pitch - delta_pixels.y * LOOK_SENSITIVITY, -0.85, 0.35)
+	camera_pivot.rotation.x = camera_pitch
 
 func _physics_process(delta: float) -> void:
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
