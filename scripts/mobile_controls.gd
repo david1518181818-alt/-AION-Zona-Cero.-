@@ -90,7 +90,7 @@ func _draw() -> void:
 	_draw_button(Vector2(size.x - 92, size.y - 105), "SALTO", jump_pressed)
 	_draw_button(Vector2(size.x - 92, size.y - 220), "PULSO", pulse_pressed)
 	_draw_button(Vector2(size.x - 92, size.y - 335), "CORRER", sprint_pressed)
-	_draw_button(Vector2(size.x - 92, size.y - 450), "SCAN", scan_pressed)
+	_draw_button(Vector2(size.x - 92, size.y - 500), "SCAN", scan_pressed)
 	var player := get_tree().get_first_node_in_group("player")
 	if player:
 		var info := "VIDA %d   ENERGIA %d   CRISTALES %d" % [int(player.health), int(player.energy), int(player.crystals)]
