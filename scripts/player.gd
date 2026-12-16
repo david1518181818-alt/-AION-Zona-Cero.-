@@ -99,6 +99,10 @@ func take_damage(amount: float) -> void:
 func collect_energy_crystal() -> void:
 	crystals += 1
 	energy = minf(100.0, energy + 25.0)
+
+func restore_from_salvage_cache() -> void:
+	health = minf(100.0, health + 40.0)
+	energy = minf(100.0, energy + 35.0)
 func _physics_process(delta: float) -> void:
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
 	shot_cooldown = maxf(0.0, shot_cooldown - delta)
