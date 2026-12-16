@@ -94,12 +94,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := Vector3(input_vec.x, 0, input_vec.y)
-	if direction.length() > 0.08:
+	if input_vec.length() > 0.08:
 		var camera_basis := camera_pivot.global_transform.basis
 		var forward := -camera_basis.z
 		var right := camera_basis.x
-		var move_dir := (right * direction.x + forward * direction.z).normalized()
+		var move_dir := (right * input_vec.x + forward * -input_vec.y).normalized()
 		velocity.x = move_dir.x * SPEED
 		velocity.z = move_dir.z * SPEED
 		var target_angle := atan2(-move_dir.x, -move_dir.z)
