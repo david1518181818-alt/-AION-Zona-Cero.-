@@ -9,6 +9,7 @@ var jump_pressed := false
 var pulse_pressed := false
 var sprint_pressed := false
 var scan_pressed := false
+var shoot_pressed := false
 var stick_radius := 78.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -43,6 +44,9 @@ func _handle_touch_start(index: int, pos: Vector2) -> void:
 	elif pos.x > size.x * 0.78 and pos.y > size.y * 0.36:
 		sprint_pressed = true
 		action_touches[index] = "sprint"
+	elif pos.x > size.x * 0.78 and pos.y < size.y * 0.18:
+		shoot_pressed = true
+		action_touches[index] = "shoot"
 	elif pos.x > size.x * 0.78 and pos.y > size.y * 0.18:
 		scan_pressed = true
 		action_touches[index] = "scan"
@@ -62,6 +66,7 @@ func _handle_touch_end(index: int) -> void:
 			"pulse": pulse_pressed = false
 			"sprint": sprint_pressed = false
 			"scan": scan_pressed = false
+			"shoot": shoot_pressed = false
 		action_touches.erase(index)
 func _process(_delta: float) -> void:
 	_set_action("move_left", stick_vector.x < -0.18)
@@ -72,6 +77,7 @@ func _process(_delta: float) -> void:
 	_set_action("pulse", pulse_pressed)
 	_set_action("sprint", sprint_pressed)
 	_set_action("scan", scan_pressed)
+	_set_action("shoot", shoot_pressed)
 	queue_redraw()
 func _set_action(action: String, pressed: bool) -> void:
 	if pressed:
@@ -91,6 +97,9 @@ func _draw() -> void:
 	_draw_button(Vector2(size.x - 92, size.y - 220), "PULSO", pulse_pressed)
 	_draw_button(Vector2(size.x - 92, size.y - 335), "CORRER", sprint_pressed)
 	_draw_button(Vector2(size.x - 92, size.y - 500), "SCAN", scan_pressed)
+	_draw_button(Vector2(size.x - 92, 95), "FIRE", shoot_pressed)
+	draw_line(Vector2(size.x * 0.5 - 8, size.y * 0.5), Vector2(size.x * 0.5 + 8, size.y * 0.5), Color(0.65, 0.9, 1.0, 0.8), 2.0)
+	draw_line(Vector2(size.x * 0.5, size.y * 0.5 - 8), Vector2(size.x * 0.5, size.y * 0.5 + 8), Color(0.65, 0.9, 1.0, 0.8), 2.0)
 	var player := get_tree().get_first_node_in_group("player")
 	if player:
 		var info := "VIDA %d   ENERGIA %d   CRISTALES %d" % [int(player.health), int(player.energy), int(player.crystals)]
