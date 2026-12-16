@@ -4,12 +4,15 @@ const DRONE_SCRIPT = preload("res://scripts/drone.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const CRYSTAL_SCRIPT = preload("res://scripts/energy_crystal.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
+const CACHE_SCRIPT = preload("res://scripts/salvage_cache.gd")
 func _ready() -> void:
 	_build_environment()
 	_build_ground()
 	_build_ruins()
 	_build_nature()
 	_build_industrial_props()
+	_build_world_details()
+	_build_salvage_caches()
 	_build_energy_crystals()
 	_create_player()
 	_spawn_enemies()
@@ -188,3 +191,99 @@ func _add_barrel(pos: Vector3, color: Color) -> void:
 	collision.position.y = 0.48
 	body.add_child(collision)
 	add_child(body)
+
+
+func _build_world_details() -> void:
+	# Weathered field outpost: a container, comms mast, warning beacons and ground clutter.
+	_add_box(Vector3(-8.5, 1.15, -17.5), Vector3(5.2, 2.3, 2.8), Color(0.16, 0.22, 0.23))
+	for i in range(9):
+		var x := -10.9 + float(i) * 0.6
+		_add_box(Vector3(x, 1.15, -16.06), Vector3(0.055, 2.05, 0.055), Color(0.31, 0.35, 0.34))
+	_add_box(Vector3(-8.5, 2.34, -17.5), Vector3(5.25, 0.12, 2.84), Color(0.10, 0.14, 0.15))
+	# Communication mast and antenna crossbars.
+	_add_box(Vector3(10.5, 3.1, -19.0), Vector3(0.16, 6.2, 0.16), Color(0.20, 0.25, 0.26))
+	_add_box(Vector3(10.5, 4.4, -19.0), Vector3(2.1, 0.10, 0.10), Color(0.25, 0.29, 0.29))
+	_add_box(Vector3(10.5, 2.6, -19.0), Vector3(1.35, 0.10, 0.10), Color(0.25, 0.29, 0.29))
+	_add_box(Vector3(10.5, 5.1, -19.0), Vector3(0.08, 0.85, 0.08), Color(0.30, 0.34, 0.34))
+	# Amber hazard beacons mark the damaged road edge.
+	_add_warning_beacon(Vector3(-3.5, 0.0, -5.0))
+	_add_warning_beacon(Vector3(3.5, 0.0, -14.0))
+	# Shallow rain puddles catch the sky tint and break up the flat ground.
+	for data in [
+		[Vector3(-2.8, 0.075, -2.5), Vector2(1.8, 0.85)],
+		[Vector3(2.0, 0.078, -11.0), Vector2(1.25, 0.55)],
+		[Vector3(-7.0, 0.072, 7.0), Vector2(2.0, 0.9)],
+		[Vector3(8.0, 0.074, 3.0), Vector2(1.4, 0.65)]
+	]:
+		var puddle := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = data[1]
+		puddle.mesh = plane
+		puddle.position = data[0]
+		var wet := StandardMaterial3D.new()
+		wet.albedo_color = Color(0.10, 0.16, 0.18, 0.78)
+		wet.metallic = 0.28
+		wet.roughness = 0.16
+		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		puddle.material_override = wet
+		add_child(puddle)
+	# Broken concrete and rock debris, kept as cheap static meshes for Android.
+	for i in range(22):
+		var x := float((i * 19) % 38) - 19.0
+		var z := float((i * 11) % 38) - 19.0
+		if Vector2(x, z).length() < 4.5:
+			continue
+		var rubble := MeshInstance3D.new()
+		var rock := SphereMesh.new()
+		rock.radius = 0.22 + float(i % 3) * 0.09
+		rock.height = rock.radius * 1.2
+		rubble.mesh = rock
+		rubble.position = Vector3(x, rock.radius * 0.42, z)
+		rubble.scale = Vector3(1.4, 0.65, 0.9)
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color(0.22 + float(i % 4) * 0.018, 0.24, 0.23)
+		stone.roughness = 0.98
+		rubble.material_override = stone
+		add_child(rubble)
+
+func _add_warning_beacon(pos: Vector3) -> void:
+	var base := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.16
+	cylinder.bottom_radius = 0.20
+	cylinder.height = 0.72
+	base.mesh = cylinder
+	base.position = pos + Vector3(0, 0.36, 0)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.12, 0.16, 0.17)
+	metal.metallic = 0.72
+	metal.roughness = 0.5
+	base.material_override = metal
+	add_child(base)
+	var lamp := MeshInstance3D.new()
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.13
+	bulb.height = 0.26
+	lamp.mesh = bulb
+	lamp.position = pos + Vector3(0, 0.78, 0)
+	var amber := StandardMaterial3D.new()
+	amber.albedo_color = Color(1.0, 0.42, 0.06)
+	amber.emission_enabled = true
+	amber.emission = Color(1.0, 0.18, 0.015)
+	amber.emission_energy_multiplier = 2.2
+	lamp.material_override = amber
+	add_child(lamp)
+	var light := OmniLight3D.new()
+	light.position = pos + Vector3(0, 0.85, 0)
+	light.light_color = Color(1.0, 0.34, 0.08)
+	light.light_energy = 0.7
+	light.omni_range = 4.0
+	add_child(light)
+
+func _build_salvage_caches() -> void:
+	for pos in [Vector3(-8.0, 0.0, 11.0), Vector3(14.0, 0.0, -5.0)]:
+		var cache := Area3D.new()
+		cache.name = "EmergencySalvageCache"
+		cache.set_script(CACHE_SCRIPT)
+		cache.position = pos
+		add_child(cache)
