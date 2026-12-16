@@ -1,0 +1,134 @@
+extends CharacterBody3D
+
+const SPEED := 6.0
+const JUMP_VELOCITY := 5.5
+const TURN_SPEED := 10.0
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var camera_pivot: Node3D
+var pulse_cooldown := 0.0
+
+func _ready() -> void:
+	name = "AndroidPlayer"
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.42
+	capsule.height = 1.9
+	collision.shape = capsule
+	add_child(collision)
+	_build_android()
+	_build_camera()
+
+func _build_android() -> void:
+	var dark := _material(Color(0.075, 0.105, 0.13), 0.7)
+	var armor := _material(Color(0.28, 0.34, 0.37), 0.45)
+	var glow := _material(Color(0.04, 0.65, 0.9), 0.25, Color(0.02, 0.35, 0.8))
+	_add_capsule(Vector3(0, 0.25, 0), 0.36, 0.72, dark)
+	_add_sphere(Vector3(0, 0.83, 0), 0.29, armor)
+	_add_box(Vector3(0, 0.28, -0.34), Vector3(0.42, 0.36, 0.12), glow)
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(side * 0.48, 0.25, 0), Vector3(0.18, 0.62, 0.2), armor)
+		_add_box(Vector3(side * 0.18, -0.48, 0), Vector3(0.2, 0.62, 0.25), dark)
+		_add_box(Vector3(side * 0.18, -0.82, -0.08), Vector3(0.24, 0.16, 0.42), armor)
+	_add_box(Vector3(0, 0.05, 0.28), Vector3(0.58, 0.55, 0.22), armor)
+	_add_box(Vector3(0, -0.04, 0.405), Vector3(0.25, 0.16, 0.035), glow)
+
+func _material(color: Color, roughness: float, emission: Color = Color.BLACK) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	if emission != Color.BLACK:
+		mat.emission_enabled = true
+		mat.emission = emission
+		mat.emission_energy_multiplier = 1.3
+	return mat
+
+func _add_box(pos: Vector3, size: Vector3, mat: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.position = pos
+	mesh.material_override = mat
+	add_child(mesh)
+
+func _add_sphere(pos: Vector3, radius: float, mat: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 2.0
+	mesh.mesh = sphere
+	mesh.position = pos
+	mesh.material_override = mat
+	add_child(mesh)
+
+func _add_capsule(pos: Vector3, radius: float, height: float, mat: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = radius
+	capsule.height = height
+	mesh.mesh = capsule
+	mesh.position = pos
+	mesh.material_override = mat
+	add_child(mesh)
+
+func _build_camera() -> void:
+	camera_pivot = Node3D.new()
+	camera_pivot.position = Vector3(0, 1.15, 0)
+	add_child(camera_pivot)
+	var spring := SpringArm3D.new()
+	spring.spring_length = 5.2
+	spring.position = Vector3(0, 0.25, 0)
+	spring.rotation_degrees.x = -10
+	camera_pivot.add_child(spring)
+	var camera := Camera3D.new()
+	camera.current = true
+	camera.fov = 72
+	camera.position = Vector3(0, 0, 0)
+	spring.add_child(camera)
+
+func _physics_process(delta: float) -> void:
+	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("jump"):
+		velocity.y = JUMP_VELOCITY
+
+	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := Vector3(input_vec.x, 0, input_vec.y)
+	if direction.length() > 0.08:
+		var camera_basis := camera_pivot.global_transform.basis
+		var forward := -camera_basis.z
+		var right := camera_basis.x
+		var move_dir := (right * direction.x + forward * direction.z).normalized()
+		velocity.x = move_dir.x * SPEED
+		velocity.z = move_dir.z * SPEED
+		var target_angle := atan2(-move_dir.x, -move_dir.z)
+		rotation.y = lerp_angle(rotation.y, target_angle, TURN_SPEED * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, SPEED * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, SPEED * 5.0 * delta)
+
+	if Input.is_action_just_pressed("pulse") and pulse_cooldown <= 0.0:
+		_do_pulse()
+		pulse_cooldown = 1.8
+
+	move_and_slide()
+
+func _do_pulse() -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.08
+	torus.outer_radius = 0.18
+	ring.mesh = torus
+	ring.position = Vector3(0, 0.1, 0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.7, 1.0, 0.65)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.02, 0.45, 1.0)
+	ring.material_override = mat
+	add_child(ring)
+	var tween := create_tween()
+	tween.tween_property(ring, "scale", Vector3(8, 8, 8), 0.55)
+	tween.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.55)
+	tween.tween_callback(ring.queue_free)
