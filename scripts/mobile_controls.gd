@@ -15,17 +15,21 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process_input(true)
 func _input(event: InputEvent) -> void:
+	# Explicit casts keep Godot's static analyser from treating touch events
+	# as the generic InputEvent type when reading their position/index fields.
 	if event is InputEventScreenTouch:
-		if event.pressed:
-			_handle_touch_start(event.index, event.position)
+		var touch_event := event as InputEventScreenTouch
+		if touch_event.pressed:
+			_handle_touch_start(touch_event.index, touch_event.position)
 		else:
-			_handle_touch_end(event.index)
+			_handle_touch_end(touch_event.index)
 	elif event is InputEventScreenDrag:
-		if event.index == stick_touch:
-			stick_vector = ((event.position - stick_origin) / stick_radius).limit_length(1.0)
-		elif event.index == look_touch:
-			var movement := event.position - look_last_position
-			look_last_position = event.position
+		var drag_event := event as InputEventScreenDrag
+		if drag_event.index == stick_touch:
+			stick_vector = ((drag_event.position - stick_origin) / stick_radius).limit_length(1.0)
+		elif drag_event.index == look_touch:
+			var movement: Vector2 = drag_event.position - look_last_position
+			look_last_position = drag_event.position
 			var player := get_tree().get_first_node_in_group("player")
 			if player and player.has_method("apply_touch_look"):
 				player.apply_touch_look(movement)
